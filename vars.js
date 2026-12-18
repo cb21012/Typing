@@ -67,6 +67,10 @@ let typingDataJa = window.typingDataJa || [];
 
 let clang = 0;
 
+//board
+const LEADERBOARD_API_URL = 'https://typing.cb2104sub2.workers.dev/api/scores';
+const LEADERBOARD_ALLOWED_DIFFS = ['normal', 'hard', 'insane'];
+
 //ingame stats
 let currentDifficulty = 'normal', currentWord = "", currentTyped = "", currentJapanesePartial = "", level = 0, timeLeft = 0, timeLimitBase = 0, timerInterval = null;
 let sessionTypos = 0, sessionChars = 0, currentCps = 1, questionsSolved = 0, currentCombo = 0, sessionMaxCombo = 0;

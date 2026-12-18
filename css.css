@@ -95,7 +95,8 @@ button {cursor: pointer; color: inherit;}
 }
 
 .version-button,
-.theme-toggle {
+.theme-toggle,
+.leaderboard-button {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -113,6 +114,13 @@ button {cursor: pointer; color: inherit;}
   background: #e2e2e2;
   color: #555;
 }
+
+.leaderboard-button {
+  background: #e2e2e2;
+  color: #555;
+}
+
+.leaderboard-button:hover {background: #d5d5d5;}
 
 .version-button:hover {background: #d5d5d5;}
 
@@ -152,6 +160,11 @@ body.dark-mode .version-button {
   color: #f8d568;
 }
 
+body.dark-mode .leaderboard-button {
+  background: #343a40;
+  color: #f8d568;
+}
+
 body.dark-mode .version-button:hover {
   background: #454c53;
 }
@@ -170,6 +183,7 @@ body.dark-mode .theme-toggle-thumb {
 
 .theme-toggle:focus-visible,
 .version-button:focus-visible,
+.leaderboard-button:focus-visible,
 .stats-reset-btn:focus-visible {
   outline: 3px solid #80bdff;
   outline-offset: 3px;
@@ -444,6 +458,72 @@ body.dark-mode .close-btn {
 
 body.dark-mode .close-btn:hover {
   color: #fff;
+}
+
+.leaderboard-modal-content {
+  box-sizing: border-box;
+  width: min(92vw, 680px);
+  max-height: min(80vh, 700px);
+  overflow-y: auto;
+  text-align: left;
+}
+
+.leaderboard-modal-content h2 {
+  margin: .25rem 2rem .75rem;
+  text-align: center;
+}
+
+.leaderboard-filters {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.leaderboard-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+}
+
+.leaderboard-filters select,
+.leaderboard-filters button {
+  padding: .45rem .6rem;
+  border: 1px solid #999;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+}
+
+body.dark-mode .leaderboard-filters select,
+body.dark-mode .leaderboard-filters button {
+  border-color: #666;
+  background: #333;
+  color: #eee;
+}
+
+.leaderboard-status,
+.leaderboard-summary {
+  min-height: 1.4em;
+  text-align: center;
+}
+
+.leaderboard-list {
+  display: grid;
+  gap: .4rem;
+}
+
+.lb-entry {
+  padding: .55rem .75rem;
+  border-radius: 5px;
+  background: rgba(128, 128, 128, .12);
+  overflow-wrap: anywhere;
+}
+
+.leaderboard-button:hover,
+.leaderboard-filters button:hover {
+  filter: brightness(.92);
 }
 
 body.dark-mode .version-option {
@@ -1223,6 +1303,24 @@ body.dark-mode .desc-detail {
 
 .go-actions {
   margin-top: 20px;
+}
+
+#submitLeaderboardBtn {
+  font-size: 1.1rem;
+  padding: 11px 16px;
+  border: 2px solid #4a9;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+}
+
+#submitLeaderboardBtn:disabled {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+.leaderboard-submit-status {
+  min-height: 1.4em;
 }
 
 .setting-item {

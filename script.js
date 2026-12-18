@@ -839,6 +839,11 @@ function triggerGameOver(reasonStr) {
         document.getElementById('mainMistakes').innerText = sessionTypos;
         document.getElementById('mainAccuracy').innerText = accuracy.toFixed(2) + "%";
         document.getElementById('mainTime').innerText = realTimeElapsed.toFixed(2) + "s";
+        leaderboardSubmitMessage = '';
+        updateLeaderboardSubmitUI();
+        if (getLeaderboardCooldownRemaining() > 0) {
+            startLeaderboardCooldownTimer();
+        }
 
         const failedHTML = isJaGame
             ? `<span class="text-typed">${currentTyped}</span><span class="text-orange-important">${currentJapanesePartial ? currentWord[currentTyped.length] : ""}</span><span style="color:#d9534f">${currentWord.substring(currentTyped.length + (currentJapanesePartial ? 1 : 0))}</span>`
@@ -1179,3 +1184,194 @@ function updateComboUI() {
         bonusMsg.innerText = '';
     }
 }
+
+//UUID & Leaderboard scores
+const LEADERBOARD_SUBMIT_COOLDOWN_MS = 3 * 60 * 1000;
+const LEADERBOARD_SUBMIT_TIMESTAMP_KEY = 'typingLeaderboardLastSubmitAt';
+let leaderboardSubmitInProgress = false;
+let leaderboardSubmitMessage = '';
+let leaderboardCooldownTimer = null;
+
+function getOrCreatePlayerId() {
+    let id = localStorage.getItem('typingPlayerId');
+    if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem('typingPlayerId', id);
+    }
+    return id;
+}
+
+async function submitLeaderboardScore({ playerName, chars, cps, mistakes, timeSec, level, solved }) {
+    // 通常モード（acc/spcなし）かつ Normal / Hard / Insane のみ送信
+    if (!isLeaderboardSubmitAllowed() || chars <= 0 || leaderboardSubmitInProgress
+        || getLeaderboardCooldownRemaining() > 0) {
+        updateLeaderboardSubmitUI();
+        return;
+    }
+
+    const payload = {
+        playerId: getOrCreatePlayerId(),
+        playerName: playerName.slice(0, 20),
+        lang: isJaGame ? 'ja' : 'en',
+        difficulty: currentDifficulty,
+        score: Math.floor(chars),
+        cps: Number(cps.toFixed(2)),
+        mistakes: Math.floor(mistakes),
+        timeSec: Number(timeSec.toFixed(2)),
+        level: Math.floor(level),
+        solved: Math.floor(solved),
+    };
+
+    localStorage.setItem(LEADERBOARD_SUBMIT_TIMESTAMP_KEY, String(Date.now()));
+    leaderboardSubmitInProgress = true;
+    leaderboardSubmitMessage = '';
+    updateLeaderboardSubmitUI();
+    startLeaderboardCooldownTimer();
+
+    try {
+        const res = await fetch(LEADERBOARD_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+            console.error('Leaderboard submit failed:', res.status, await res.text());
+            leaderboardSubmitMessage = 'Failed / ';
+        } else {
+            leaderboardSubmitMessage = 'Sent / ';
+        }
+    } catch (err) {
+        console.error('Leaderboard network error:', err);
+        leaderboardSubmitMessage = 'Failed / ';
+    } finally {
+        leaderboardSubmitInProgress = false;
+        updateLeaderboardSubmitUI();
+    }
+}
+
+function isLeaderboardSubmitAllowed() {
+    return !isAccMode && !isSpcMode && LEADERBOARD_ALLOWED_DIFFS.includes(currentDifficulty);
+}
+
+function getLeaderboardCooldownRemaining() {
+    const lastSubmitAt = Number(localStorage.getItem(LEADERBOARD_SUBMIT_TIMESTAMP_KEY));
+    if (!Number.isFinite(lastSubmitAt) || lastSubmitAt <= 0) return 0;
+    const now = Date.now();
+    return Math.max(0, LEADERBOARD_SUBMIT_COOLDOWN_MS - (now - Math.min(lastSubmitAt, now)));
+}
+
+function updateLeaderboardSubmitUI() {
+    const button = document.getElementById('submitLeaderboardBtn');
+    const status = document.getElementById('leaderboardSubmitStatus');
+    if (!button || !status) return 0;
+
+    if (!isLeaderboardSubmitAllowed()) {
+        button.disabled = true;
+        status.textContent = 'There is no leaderboard for this difficulty. Play on Normal, Hard, or Insane!';
+        return 0;
+    }
+    if (totalCharsTyped <= 0) {
+        button.disabled = true;
+        status.textContent = 'No record.';
+        return 0;
+    }
+    const remaining = getLeaderboardCooldownRemaining();
+    if (leaderboardSubmitInProgress) {
+        button.disabled = true;
+        status.textContent = 'Submitting...';
+        return remaining;
+    }
+
+    button.disabled = remaining > 0;
+    if (remaining > 0) {
+        status.textContent = `${leaderboardSubmitMessage || ''} Cool time: ${formatTime(remaining/1000)}`;
+    } else {
+        leaderboardSubmitMessage = '';
+        status.textContent = 'Submit available';
+    }
+    return remaining;
+}
+
+function startLeaderboardCooldownTimer() {
+    clearInterval(leaderboardCooldownTimer);
+    leaderboardCooldownTimer = setInterval(() => {
+        if (updateLeaderboardSubmitUI() <= 0) {
+            clearInterval(leaderboardCooldownTimer);
+            leaderboardCooldownTimer = null;
+        }
+    }, 10);
+}
+
+async function fetchLeaderboard(lang, difficulty) {
+    const playerId = getOrCreatePlayerId();
+    const params = new URLSearchParams({ lang, difficulty, playerId });
+    const res = await fetch(`${LEADERBOARD_API_URL}?${params.toString()}`);
+    if (!res.ok) {
+        throw new Error(`Leaderboard request failed: ${res.status}`);
+    }
+    return await res.json();
+}
+
+
+async function renderLeaderboard(lang, difficulty) {
+    const statusEl = document.getElementById('leaderboardStatus');
+    const summaryEl = document.getElementById('leaderboardMySummary');
+    const listEl = document.getElementById('leaderboardList');
+    statusEl.textContent = 'Loading';
+    summaryEl.textContent = '';
+    listEl.textContent = '';
+
+    try {
+        const data = await fetchLeaderboard(lang, difficulty);
+        if (!Array.isArray(data.rankings) || !Number.isFinite(data.totalPlayers)) {
+            throw new Error('Invalid leaderboard response');
+        }
+
+        if (data.myRecord) {
+            summaryEl.textContent =
+                `Rank #${data.myRecord.rank} (Top ${Number(data.myRecord.topPercent).toFixed(1)}%)`;
+        } else {
+            summaryEl.textContent = `Total players: ${data.totalPlayers} (No record)`;
+        }
+
+        data.rankings.forEach((row, idx) => {
+            const entry = document.createElement('div');
+            entry.className = 'lb-entry';
+            entry.textContent = `#${idx + 1} ${row.playerName} - ${row.score} chars (CPS: ${row.cps})`;
+            listEl.appendChild(entry);
+        });
+        statusEl.textContent = data.rankings.length ? '' : 'EMPTY';
+    } catch (err) {
+        console.error('Leaderboard fetch failed:', err);
+        statusEl.textContent = 'Error';
+    }
+}
+
+const leaderboardLanguageSelect = document.getElementById('leaderboardLanguage');
+const leaderboardDifficultySelect = document.getElementById('leaderboardDifficulty');
+function refreshLeaderboard() {
+    renderLeaderboard(leaderboardLanguageSelect.value, leaderboardDifficultySelect.value);
+}
+
+document.getElementById('leaderboardBtn').addEventListener('click', () => {
+    leaderboardLanguageSelect.value = isJaGame ? 'ja' : 'en';
+    leaderboardDifficultySelect.value = LEADERBOARD_ALLOWED_DIFFS.includes(currentDifficulty)
+        ? currentDifficulty
+        : 'normal';
+    document.getElementById('leaderboardModal').classList.add('show');
+    refreshLeaderboard();
+});
+document.getElementById('leaderboardRefreshBtn').addEventListener('click', refreshLeaderboard);
+leaderboardLanguageSelect.addEventListener('change', refreshLeaderboard);
+leaderboardDifficultySelect.addEventListener('change', refreshLeaderboard);
+document.getElementById('submitLeaderboardBtn').addEventListener('click', () => {
+    submitLeaderboardScore({
+        playerName: document.getElementById('globalPlayerName').value.trim() || 'Anonymous',
+        chars: totalCharsTyped,
+        cps: Number(document.getElementById('mainAvgCps').textContent),
+        mistakes: sessionTypos,
+        timeSec: Number(document.getElementById('mainTime').textContent.replace(/s$/, '')),
+        level,
+        solved: questionsSolved,
+    });
+});
