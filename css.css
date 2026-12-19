@@ -90,8 +90,63 @@ button {cursor: pointer; color: inherit;}
   top: 20px;
   right: 20px;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
+}
+
+.top-right-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.top-right-settings > .theme-toggle,
+.top-right-settings > .ui-language-control {
+  box-sizing: border-box;
+  width: 72px;
+  height: 36px;
+  justify-content: center;
+  padding: 8px 10px;
+  font-size: .9rem;
+}
+
+.ui-language-control {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 7px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-radius: 999px;
+  background: #e2e2e2;
+  color: #555;
+  font-size: .85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ui-language-control:hover {
+  filter: brightness(.95);
+}
+
+body.dark-mode .ui-language-control {
+  background: #343a40;
+  color: #f8d568;
+}
+
+.ui-language-label.selected,
+.theme-mode-icon.selected {
+  color: #08f;
+  font-weight: 700;
+}
+
+body.dark-mode .ui-language-label.selected,
+body.dark-mode .theme-mode-icon.selected {
+  color: #0f4;
+}
+
+.ui-language-control:focus-visible {
+  outline: 3px solid #80bdff;
+  outline-offset: 2px;
 }
 
 .version-button,
@@ -99,7 +154,7 @@ button {cursor: pointer; color: inherit;}
 .leaderboard-button {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 4px;
   padding: 8px 10px;
   border: 1px solid rgba(128, 128, 128, 0.35);
   border-radius: 999px;
@@ -130,25 +185,6 @@ button {cursor: pointer; color: inherit;}
 }
 
 .theme-toggle:hover {background: #d5d5d5;}
-.theme-toggle > i {font-size: 1rem;}
-
-.theme-toggle-track {
-  display: flex;
-  align-items: center;
-  width: 34px;
-  height: 18px;
-  padding: 2px;
-  border-radius: 999px;
-  background: #8b8b8b;
-}
-
-.theme-toggle-thumb {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.2s ease;
-}
 
 body.dark-mode .theme-toggle {
   background: #343a40;
@@ -171,14 +207,6 @@ body.dark-mode .version-button:hover {
 
 body.dark-mode .theme-toggle:hover {
   background: #454c53;
-}
-
-body.dark-mode .theme-toggle-track {
-  background: #0f4;
-}
-
-body.dark-mode .theme-toggle-thumb {
-  transform: translateX(16px);
 }
 
 .theme-toggle:focus-visible,
@@ -915,6 +943,20 @@ body.dark-mode .leaderboard-details th {
 }
 
 @media (max-width: 768px) {
+  body {
+    padding: 140px 20px 50px;
+  }
+
+  .top-right-controls {
+    top: 12px;
+    right: 12px;
+  }
+
+  #playerLevelContainer {
+    top: 100px;
+    left: 12px;
+  }
+
   #difficultySelect {
     width: min(600px, 90%);
   }
