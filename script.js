@@ -66,7 +66,45 @@ function updateThemeToggle() {
     const isDark = document.body.classList.contains('dark-mode');
     const themeToggle = document.getElementById('themeToggleBtn');
     themeToggle.setAttribute('aria-checked', String(isDark));
-    themeToggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+    themeToggle.setAttribute('aria-label', uiText(isDark ? 'switchToLight' : 'switchToDark'));
+    themeToggle.querySelector('[data-theme-mode="light"]').classList.toggle('selected', !isDark);
+    themeToggle.querySelector('[data-theme-mode="dark"]').classList.toggle('selected', isDark);
+}
+
+function applyUiLanguage() {
+    document.documentElement.lang = clang === 1 ? 'ja' : 'en';
+    document.querySelectorAll('[data-i18n]').forEach(element => {
+        element.textContent = uiText(element.dataset.i18n);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
+        element.setAttribute('placeholder', uiText(element.dataset.i18nPlaceholder));
+    });
+    document.querySelectorAll('[data-i18n-aria-label]').forEach(element => {
+        element.setAttribute('aria-label', uiText(element.dataset.i18nAriaLabel));
+    });
+    document.querySelectorAll('[data-i18n-title]').forEach(element => {
+        element.setAttribute('title', uiText(element.dataset.i18nTitle));
+    });
+}
+
+function setModeButtonText(buttonId, key) {
+    const label = document.getElementById(buttonId).querySelector('span');
+    if (label) label.textContent = uiText(key);
+}
+
+function updateUiLanguageButtons() {
+    const languageButton = document.getElementById('uiLanguageToggleBtn');
+    const isJapanese = clang === 1;
+    document.getElementById('uiLanguageEnLabel').classList.toggle('selected', !isJapanese);
+    document.getElementById('uiLanguageJaLabel').classList.toggle('selected', isJapanese);
+    languageButton.setAttribute('aria-checked', String(isJapanese));
+}
+
+function loadUiLanguage() {
+    const language = localStorage.getItem('typingUiLanguage');
+    clang = language === 'ja' ? 1 : 0;
+    applyUiLanguage();
+    updateUiLanguageButtons();
 }
 
 function loadRecords() {
@@ -158,7 +196,7 @@ function updatePlayerLevelUI() {
         document.getElementById('xpGaugeBar').style.background = 'linear-gradient(90deg, #ff0000, #ff7f00, #ffff00, #00ff00, #00ffff, #0000ff, #4b0082, #8f00ff, #ff00ea, #ff0000)';
         document.getElementById('xpGaugeBar').style.backgroundSize = '200% auto';
         document.getElementById('xpGaugeBar').style.animation = 'rainbow 7s linear infinite';
-        document.getElementById('xpText').innerText = `Max level reached!`;
+        document.getElementById('xpText').innerText = uiText('maxLevelReached');
     }
 }
 
@@ -272,8 +310,10 @@ window.addEventListener('DOMContentLoaded', () => {
         console.error("typingData is missing!");
     }
 
+    loadUiLanguage();
     loadSettings();
     loadRecords();
+    syncDifficultySlider();
 
     const savedName = localStorage.getItem('typingPlayerName');
     if (savedName) {
@@ -282,6 +322,31 @@ window.addEventListener('DOMContentLoaded', () => {
         setRandomPlayerName();
     }
     updateDifficultyDescription();
+    updateModeButtons();
+});
+
+function setUiLanguage(language) {
+    const nextLanguage = language === 'ja' ? 1 : 0;
+    if (clang === nextLanguage) return;
+
+    clang = nextLanguage;
+    localStorage.setItem('typingUiLanguage', clang === 1 ? 'ja' : 'en');
+    applyUiLanguage();
+    updateUiLanguageButtons();
+    updateThemeToggle();
+    syncDifficultySlider();
+    updateDifficultyDescription();
+    updateModeButtons();
+    updateHpUI();
+    updateComboUI(false);
+    updateLeaderboardSubmitUI();
+    updateVersionModal();
+    if (document.getElementById('statsModal').classList.contains('show')) updateStatsModal();
+    if (document.getElementById('leaderboardModal').classList.contains('show')) refreshLeaderboard();
+}
+
+document.getElementById('uiLanguageToggleBtn').addEventListener('click', () => {
+    setUiLanguage(clang === 1 ? 'en' : 'ja');
 });
 
 document.getElementById('randomPlayerNameBtn').addEventListener('click', setRandomPlayerName);
@@ -333,11 +398,12 @@ function updateVersionModal() {
 
 updateVersionModal();
 document.getElementById('versionBtn').addEventListener('click', () => {
+    updateVersionModal();
     document.getElementById('versionModal').classList.add('show');
 });
 
 document.getElementById('deleteRecordsBtn').addEventListener('click', () => {
-    if (confirm("Are you sure you want to delete all records?") && confirm("REALLY???")) {
+    if (confirm(uiText('confirmDelete')) && confirm(uiText('confirmReally'))) {
         const keys = Object.keys(localStorage);
         keys.forEach(k => {
             if (k.startsWith('typingHighScore_') || k.startsWith('typingMaxLevel_') || k.startsWith('typingLeaderboard_') || k.startsWith('typingPlayer') || k.startsWith('typingStats') || k.startsWith('typingBestRound')) {
@@ -356,7 +422,7 @@ document.getElementById('deleteRecordsBtn').addEventListener('click', () => {
         };
         statsMaxCombo = 0;
         loadRecords();
-        alert("Records deleted.");
+        alert(uiText('recordsDeleted'));
         location.reload();
     }
 });
@@ -391,14 +457,14 @@ document.getElementById('statsJaBtn').addEventListener('click', () => {
 
 function updateStatsModal() {
     // Player Name
-    const playerName = document.getElementById('globalPlayerName').value.trim() || "Statistics";
+    const playerName = document.getElementById('globalPlayerName').value.trim() || uiText('statistics');
     document.getElementById('statsPlayerName').innerText = playerName;
 
     // Player Level and XP
     const nextXp = playerLvlXp(playerLevel);
     document.getElementById('statsPlayerLevel').innerText = playerLevel;
     // 【修正】playerXp を BigNum として扱う
-    document.getElementById('statsXpText').innerText = (playerLevel>=MAX_PLAYER_LEVEL) ? `Max level reached!` : `${notatBn(playerXp)} / ${notatBn(nextXp)} XP`;
+    document.getElementById('statsXpText').innerText = (playerLevel>=MAX_PLAYER_LEVEL) ? uiText('maxLevelReached') : `${notatBn(playerXp)} / ${notatBn(nextXp)} XP`;
     const pct = (playerXp.div(nextXp)).toNumber() * 100;
     document.getElementById('statsXpGaugeBar').style.width = Math.min(100, pct) + '%';
     if (playerLevel>=MAX_PLAYER_LEVEL) {
@@ -465,19 +531,19 @@ function updateStatsModal() {
             div.innerHTML = `
                 <div class="br-title">
                     <span>${diff.toUpperCase()}</span>
-                    <span>Score: ${notatBn(record.score)}</span>
+                    <span>${uiText('recordScore')} ${notatBn(record.score)}</span>
                 </div>
                 <div class="br-stats">
-                    <span>Lvl: <b>${record.level}</b></span>
+                    <span>${uiText('recordLevel')} <b>${record.level}</b></span>
                     <span>CPS: <b>${record.avgCps.toFixed(2)}</b></span>
-                    <span>Time: <b>${record.time.toFixed(1)}s</b></span>
-                    <span>Chars: <b>${record.chars}</b></span>
-                    <span>Mistakes: <b>${record.mistakes}</b></span>
-                    <span>Acc: <b>${record.accuracy.toFixed(1)}%</b></span>
+                    <span>${uiText('recordTime')} <b>${record.time.toFixed(1)}s</b></span>
+                    <span>${uiText('recordChars')} <b>${record.chars}</b></span>
+                    <span>${uiText('recordMistakes')} <b>${record.mistakes}</b></span>
+                    <span>${uiText('recordAccuracy')} <b>${record.accuracy.toFixed(1)}%</b></span>
                 </div>
             `;
         } else {
-            div.innerHTML = `<div class="br-title"><span>${diff.toUpperCase()}</span><span>No record</span></div>`;
+            div.innerHTML = `<div class="br-title"><span>${diff.toUpperCase()}</span><span>${uiText('noRecord')}</span></div>`;
         }
         bestList.appendChild(div);
     });
@@ -499,50 +565,50 @@ function updateDifficultyDescription() {
     }
 
     let rules = [];
-    if (isAccMode) rules.push("#Accuracy Focus");
-    if (isSpcMode) rules.push("#Speed Focus");
+    if (isAccMode) rules.push(uiText('accuracyFocus'));
+    if (isSpcMode) rules.push(uiText('speedFocus'));
 
     let ruleStr = rules.length > 0 ? rules.join(" ") : "";
 
     let sp_detail = "";
     if (isAccMode && isSpcMode) {
-        sp_detail = "You'll be killed immediately when something goes wrong.";
+        sp_detail = uiText('accuracySpeedRule');
     } else if (isAccMode) {
-        sp_detail = "You have long life but will fall if you make a mistake.";
+        sp_detail = uiText('accuracyRule');
     } else if (isSpcMode) {
-        sp_detail = "To make the most of your short life, don't be afraid of failure.";
+        sp_detail = uiText('speedRule');
     } else {
-        sp_detail = "Standard typing rules apply.";
+        sp_detail = uiText('standardRule');
     }
 
     let detail = "";
     if (currentDifficulty === "training") {
-        detail = "For typing practice, very slow";
+        detail = uiText('trainingDescription');
     } else if (currentDifficulty === "easy") {
-        detail = "Casual pace for beginners";
+        detail = uiText('easyDescription');
     } else if (currentDifficulty === "normal") {
-        detail = "Standard challenge for regular players";
+        detail = uiText('normalDescription');
     } else if (currentDifficulty === "advanced") {
-        detail = "For expert typists who wants more challenge";
+        detail = uiText('advancedDescription');
     } else if (currentDifficulty === "hard") {
-        detail = "Intense pace for experienced typists";
+        detail = uiText('hardDescription');
     } else if (currentDifficulty === "expert") {
-        detail = "Extreme challenge for typing experts";
+        detail = uiText('expertDescription');
     } else if (currentDifficulty === "insane") {
-        detail = "Unforgiving speed for true masters";
+        detail = uiText('insaneDescription');
     } else if (currentDifficulty === "lunatic") {
-        detail = "This is the hardest difficulty level; the sane ones are the first to die.";
+        detail = uiText('lunaticDescription');
     }
 
     descArea.innerHTML = `
-        <div class="desc-main">Difficulty: <span class="desc-highlight">${currentDifficulty.toUpperCase()}</span> <span class="desc-highlight">${ruleStr}</span></div>
-        <div class="desc-sub">Starting Level: ${diffData.startLevel} | CPS: ${effectiveCps.toFixed(2)} (+ ${diffData.consTime.toFixed(2)}s)</div>
+        <div class="desc-main">${uiText('difficultyTitle')} <span class="desc-highlight">${uiText(currentDifficulty).toUpperCase()}</span> <span class="desc-highlight">${ruleStr}</span></div>
+        <div class="desc-sub">${uiText('startingLevel')} ${diffData.startLevel} | CPS: ${effectiveCps.toFixed(2)} (+ ${diffData.consTime.toFixed(2)}s)</div>
         <div class="desc-detail">${detail}</div>
         <div class="desc-sp-detail">${sp_detail}</div>
     `;
 }
 
-const difficultyNames = ['Training', 'Easy', 'Normal', 'Advanced', 'Hard', 'Expert', 'Insane', 'Lunatic'];
+const difficultyNames = ['training', 'easy', 'normal', 'advanced', 'hard', 'expert', 'insane', 'lunatic'];
 const difficultyKeys = ['training', 'easy', 'normal', 'advanced', 'hard', 'expert', 'insane', 'lunatic'];
 const difficultyColors = ['#0ff', '#099', '#4a4', '#8c4', '#fe4', '#f90', '#e44', '#c2b'];
 const difficultyShadowColors = ['0, 255, 255', '0, 153, 153', '68, 170, 68', '136, 204, 68', '255, 238, 68', '255, 153, 0', '238, 68, 68', '204, 34, 187'];
@@ -557,8 +623,8 @@ function syncDifficultySlider() {
     slider.style.setProperty('--difficulty-color', difficultyColors[index]);
     slider.style.setProperty('--difficulty-shadow-rgb', difficultyShadowColors[index]);
     title.style.setProperty('--difficulty-title-color', difficultyColors[index]);
-    slider.setAttribute('aria-valuetext', difficultyNames[index]);
-    title.innerHTML = `Difficulty : <span>${difficultyNames[index]}</span>`;
+    slider.setAttribute('aria-valuetext', uiText(difficultyNames[index]));
+    title.innerHTML = `${uiText('difficultyTitle')} <span>${uiText(difficultyNames[index])}</span>`;
 }
 
 document.querySelectorAll('.modal .close-btn').forEach(btn => {
@@ -592,28 +658,27 @@ if (difficultySlider) {
 document.getElementById('accModeBtn').addEventListener('click', () => {
     isAccMode = !isAccMode;
     const btn = document.getElementById('accModeBtn');
-    if (isAccMode) {
-        btn.classList.add('selected');
-        btn.innerText = "Accuracy Focus : On";
-    } else {
-        btn.classList.remove('selected');
-        btn.innerText = "Accuracy Focus : Off";
-    }
+    btn.classList.toggle('selected', isAccMode);
+    setModeButtonText('accModeBtn', isAccMode ? 'accuracyFocusOn' : 'accuracyFocusOff');
     updateDifficultyDescription();
 });
 
 document.getElementById('spcModeBtn').addEventListener('click', () => {
     isSpcMode = !isSpcMode;
     const btn = document.getElementById('spcModeBtn');
-    if (isSpcMode) {
-        btn.classList.add('selected');
-        btn.innerText = "Speed Focus : On";
-    } else {
-        btn.classList.remove('selected');
-        btn.innerText = "Speed Focus : Off";
-    }
+    btn.classList.toggle('selected', isSpcMode);
+    setModeButtonText('spcModeBtn', isSpcMode ? 'speedFocusOn' : 'speedFocusOff');
     updateDifficultyDescription();
 });
+
+function updateModeButtons() {
+    const accBtn = document.getElementById('accModeBtn');
+    const spcBtn = document.getElementById('spcModeBtn');
+    accBtn.classList.toggle('selected', isAccMode);
+    spcBtn.classList.toggle('selected', isSpcMode);
+    setModeButtonText('accModeBtn', isAccMode ? 'accuracyFocusOn' : 'accuracyFocusOff');
+    setModeButtonText('spcModeBtn', isSpcMode ? 'speedFocusOn' : 'speedFocusOff');
+}
 
 document.querySelectorAll('#languageModeSelect .diff-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -674,7 +739,7 @@ function startGame() {
         if (count > 0) {
             countdownText.innerText = count;
         } else if (count === 0) {
-            countdownText.innerText = "GO!";
+            countdownText.innerText = uiText('gameGo');
         } else {
             clearInterval(interval);
             countdownText.innerText = "";
@@ -721,7 +786,7 @@ function startTimer() {
             errSound();
 
             if (hp <= 0) {
-                triggerGameOver("Time's up!");
+                triggerGameOver(uiText('timesUp'));
             } else {
                 // If still alive, move to next question
                 nextQuestion();
@@ -768,7 +833,7 @@ function triggerGameOver(reasonStr) {
         document.getElementById('gameUI').style.display = 'none';
         document.getElementById('recordDisplay').style.display = 'none';
 
-        const playerName = document.getElementById('globalPlayerName').value.trim() || 'Anonymous';
+        const playerName = document.getElementById('globalPlayerName').value.trim() || uiText('anonymous');
 
         // 【修正】highScore と score を BigNum.compareTo() で比較
         if (score.compareTo(highScore) > 0) {
@@ -917,7 +982,7 @@ function updateHpUI() {
 
     const pct = Math.max(0, (hp / maxHp) * 100);
     hpBar.style.width = pct + '%';
-    hpText.innerText = `Health: ${Math.round(hp)} / ${maxHp}`;
+    hpText.innerText = `${uiText('health')}: ${Math.round(hp)} / ${maxHp}`;
 }
 
 function handleInputChar(inputChar) {
@@ -1090,7 +1155,7 @@ function handleInputMistake() {
     errSound();
 
     if (hp <= 0) {
-        triggerGameOver("Too many mistakes!");
+        triggerGameOver(uiText('tooManyMistakes'));
     }
 }
 
@@ -1158,7 +1223,7 @@ document.addEventListener('click', () => {
     }
 });
 
-function updateComboUI() {
+function updateComboUI(awardComboHeal = true) {
     const comboTxt = document.getElementById('comboText');
     const bonusMsg = document.getElementById('comboBonusMsg');
 
@@ -1167,8 +1232,8 @@ function updateComboUI() {
 
     if (currentEffectiveCombo > comboStartThreshold - 1) {
         comboTxt.style.display = 'inline';
-        comboTxt.innerText = `COMBO: ${currentCombo}`;
-        if (currentCombo % comboStartThreshold === 0) {
+        comboTxt.innerText = `${uiText('combo')} ${currentCombo}`;
+        if (awardComboHeal && currentCombo % comboStartThreshold === 0) {
             hp += comboHeal;
             updateHpUI();
         }
@@ -1179,7 +1244,7 @@ function updateComboUI() {
     if (maxEffectiveCombo > comboStartThreshold - 1) {
         const multiplier = calcComboScoreMultiplier(sessionMaxCombo, playerIngameLevel, isAccMode);
         const bonusPct = (multiplier.sub(1)).mul(100);
-        bonusMsg.innerText = `Score bonus +${notatBn(bonusPct)}%`;
+        bonusMsg.innerText = `${uiText('scoreBonus')} +${notatBn(bonusPct)}%`;
     } else {
         bonusMsg.innerText = '';
     }
@@ -1236,13 +1301,13 @@ async function submitLeaderboardScore({ playerName, chars, cps, mistakes, timeSe
         });
         if (!res.ok) {
             console.error('Leaderboard submit failed:', res.status, await res.text());
-            leaderboardSubmitMessage = 'Failed / ';
+            leaderboardSubmitMessage = `${uiText('failed')} / `;
         } else {
-            leaderboardSubmitMessage = 'Sent / ';
+            leaderboardSubmitMessage = `${uiText('sent')} / `;
         }
     } catch (err) {
         console.error('Leaderboard network error:', err);
-        leaderboardSubmitMessage = 'Failed / ';
+        leaderboardSubmitMessage = `${uiText('failed')} / `;
     } finally {
         leaderboardSubmitInProgress = false;
         updateLeaderboardSubmitUI();
@@ -1267,27 +1332,27 @@ function updateLeaderboardSubmitUI() {
 
     if (!isLeaderboardSubmitAllowed()) {
         button.disabled = true;
-        status.textContent = 'There is no leaderboard for this difficulty. Play on Normal, Hard, or Insane!';
+        status.textContent = uiText('leaderboardUnavailable');
         return 0;
     }
     if (totalCharsTyped <= 0) {
         button.disabled = true;
-        status.textContent = 'No record.';
+        status.textContent = uiText('noRecordPeriod');
         return 0;
     }
     const remaining = getLeaderboardCooldownRemaining();
     if (leaderboardSubmitInProgress) {
         button.disabled = true;
-        status.textContent = 'Submitting...';
+        status.textContent = uiText('submitting');
         return remaining;
     }
 
     button.disabled = remaining > 0;
     if (remaining > 0) {
-        status.textContent = `${leaderboardSubmitMessage || ''} Cool time: ${formatTime(remaining/1000)}`;
+        status.textContent = `${leaderboardSubmitMessage || ''} ${uiText('coolTime')} ${formatTime(remaining/1000)}`;
     } else {
         leaderboardSubmitMessage = '';
-        status.textContent = 'Submit available';
+        status.textContent = uiText('submitAvailable');
     }
     return remaining;
 }
@@ -1317,7 +1382,7 @@ async function renderLeaderboard(lang, difficulty) {
     const statusEl = document.getElementById('leaderboardStatus');
     const summaryEl = document.getElementById('leaderboardMySummary');
     const listEl = document.getElementById('leaderboardList');
-    statusEl.textContent = 'Loading';
+    statusEl.textContent = uiText('loading');
     summaryEl.textContent = '';
     listEl.textContent = '';
 
@@ -1329,21 +1394,21 @@ async function renderLeaderboard(lang, difficulty) {
 
         if (data.myRecord) {
             summaryEl.textContent =
-                `Rank #${data.myRecord.rank} (Top ${Number(data.myRecord.topPercent).toFixed(1)}%)`;
+                `${uiText('rank')} #${data.myRecord.rank} (${uiText('top')} ${Number(data.myRecord.topPercent).toFixed(1)}%)`;
         } else {
-            summaryEl.textContent = `Total players: ${data.totalPlayers} (No record)`;
+            summaryEl.textContent = `${uiText('totalPlayers')}: ${data.totalPlayers} (${uiText('noRecord')})`;
         }
 
         data.rankings.forEach((row, idx) => {
             const entry = document.createElement('div');
             entry.className = 'lb-entry';
-            entry.textContent = `#${idx + 1} ${row.playerName} - ${row.score} chars (CPS: ${row.cps})`;
+            entry.textContent = `#${idx + 1} ${row.playerName} - ${row.score} ${uiText('chars')} (CPS: ${row.cps})`;
             listEl.appendChild(entry);
         });
-        statusEl.textContent = data.rankings.length ? '' : 'EMPTY';
+        statusEl.textContent = data.rankings.length ? '' : uiText('empty');
     } catch (err) {
         console.error('Leaderboard fetch failed:', err);
-        statusEl.textContent = 'Error';
+        statusEl.textContent = uiText('error');
     }
 }
 
@@ -1366,7 +1431,7 @@ leaderboardLanguageSelect.addEventListener('change', refreshLeaderboard);
 leaderboardDifficultySelect.addEventListener('change', refreshLeaderboard);
 document.getElementById('submitLeaderboardBtn').addEventListener('click', () => {
     submitLeaderboardScore({
-        playerName: document.getElementById('globalPlayerName').value.trim() || 'Anonymous',
+        playerName: document.getElementById('globalPlayerName').value.trim() || uiText('anonymous'),
         chars: totalCharsTyped,
         cps: Number(document.getElementById('mainAvgCps').textContent),
         mistakes: sessionTypos,

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 
 <head>
     <meta charset="UTF-8">
@@ -14,7 +14,7 @@
 
     <div id="playerLevelContainer" class="top-left-info">
         <div class="level-xp-header">
-            <div class="level-info">Lvl. <span id="displayPlayerLevel">0</span></div>
+            <div class="level-info"><span data-i18n="levelShort">Lvl.</span> <span id="displayPlayerLevel">0</span></div>
             <div id="xpText" class="xp-text">--- / --- XP</div>
         </div>
 
@@ -24,41 +24,48 @@
     </div>
 
     <div class="top-right-controls">
-        <button id="leaderboardBtn" class="leaderboard-button" type="button" aria-haspopup="dialog">
-            <i class="ri-trophy-line" aria-hidden="true"></i> Leaderboard
+        <div class="top-right-settings">
+            <button id="themeToggleBtn" class="theme-toggle" type="button" role="switch" aria-checked="true"
+                aria-label="Switch to light mode">
+                <i class="ri-sun-line theme-mode-icon" data-theme-mode="light" aria-hidden="true"></i>
+                <span aria-hidden="true">/</span>
+                <i class="ri-moon-line theme-mode-icon selected" data-theme-mode="dark" aria-hidden="true"></i>
+            </button>
+            <button id="uiLanguageToggleBtn" class="ui-language-control" type="button" role="switch"
+                aria-label="UI language" data-i18n-aria-label="uiLanguage" aria-checked="false">
+                <span id="uiLanguageEnLabel" class="ui-language-label selected">EN</span>
+                <span aria-hidden="true">/</span>
+                <span id="uiLanguageJaLabel" class="ui-language-label">JA</span>
+            </button>
+        </div>
+        <button id="leaderboardBtn" class="leaderboard-button" type="button" aria-haspopup="dialog"
+            aria-label="Leaderboard" data-i18n-aria-label="leaderboard">
+            <i class="ri-trophy-line" aria-hidden="true"></i>
         </button>
         <button id="versionBtn" class="version-button" type="button" aria-haspopup="dialog"></button>
-        <button id="themeToggleBtn" class="theme-toggle" type="button" role="switch" aria-checked="true"
-            aria-label="Switch to light mode">
-            <i class="ri-sun-line" aria-hidden="true"></i>
-            <span class="theme-toggle-track" aria-hidden="true">
-                <span class="theme-toggle-thumb"></span>
-            </span>
-            <i class="ri-moon-line" aria-hidden="true"></i>
-        </button>
     </div>
 
     <div id="leaderboardModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="leaderboardModalTitle">
         <div class="modal-content leaderboard-modal-content">
-            <button class="close-btn" type="button" aria-label="Close leaderboard">&times;</button>
-            <h2 id="leaderboardModalTitle">Leaderboard</h2>
+            <button class="close-btn" type="button" aria-label="Close leaderboard" data-i18n-aria-label="closeLeaderboard">&times;</button>
+            <h2 id="leaderboardModalTitle" data-i18n="leaderboard">Leaderboard</h2>
             <div class="leaderboard-filters">
                 <label>
-                    Language
+                    <span data-i18n="language">Language</span>
                     <select id="leaderboardLanguage">
                         <option value="en">English</option>
                         <option value="ja">日本語</option>
                     </select>
                 </label>
                 <label>
-                    Difficulty
+                    <span data-i18n="difficulty">Difficulty</span>
                     <select id="leaderboardDifficulty">
-                        <option value="normal">Normal</option>
-                        <option value="hard">Hard</option>
-                        <option value="insane">Insane</option>
+                        <option value="normal" data-i18n="normal">Normal</option>
+                        <option value="hard" data-i18n="hard">Hard</option>
+                        <option value="insane" data-i18n="insane">Insane</option>
                     </select>
                 </label>
-                <button id="leaderboardRefreshBtn" type="button">更新</button>
+                <button id="leaderboardRefreshBtn" type="button" aria-label="Refresh leaderboard" data-i18n-aria-label="leaderboardRefresh"><i class="ri-reset-right-line"></i></button>
             </div>
             <p id="leaderboardStatus" class="leaderboard-status" role="status" aria-live="polite"></p>
             <p id="leaderboardMySummary" class="leaderboard-summary"></p>
@@ -70,7 +77,7 @@
 
     <div id="topAreaContainer" class="top-area-container">
         <div id="recordDisplay">
-            <div class="record-title">High Score</div>
+            <div class="record-title" data-i18n="highScore">High Score</div>
             <div id="highScoreText" class="rainbow-text">Loading</div>
         </div>
     </div>
@@ -80,11 +87,11 @@
         <div class="modal-content">
             <span class="close-btn">&times;</span>
 
-            <h2 id="statsPlayerName">Statistics</h2>
+            <h2 id="statsPlayerName" data-i18n="statistics">Statistics</h2>
 
             <div class="stats-player-growth">
                 <div class="stats-growth-row">
-                    <div class="stats-growth-level color1">Lvl. <span id="statsPlayerLevel">0</span></div>
+                    <div class="stats-growth-level color1"><span data-i18n="levelShort">Lvl.</span> <span id="statsPlayerLevel">0</span></div>
                     <div class="stats-growth-details">
                         <div class="xp-gauge-container stats-growth-gauge">
                             <div id="statsXpGaugeBar" class="xp-gauge-bar"></div>
@@ -93,11 +100,10 @@
                     </div>
                 </div>
                 <p class="stats-growth-description">
-                    XP is earned based on your score, and levels up when a certain amount is reached.<br>
-                    Higher player level increases the combo multipliers & overall score power.
-                    <br>1st Combo multiplier will be <b id="statsComboMult" class="stats-growth-value color1">x1.125</b>, applies per 5 combo after 25.
-                    <br>2nd Combo multiplier will be <b id="statsScomboMult" class="stats-growth-value color1">x2.000</b>, applies per 25 combo after 100.
-                    <br>Overall score will be powered by <b id="statsScorePower" class="stats-growth-value color1">1.000</b>.
+                    <span data-i18n="statsGrowth">XP is earned based on your score, and levels up when a certain amount is reached. Higher player level increases the combo multipliers & overall score power.</span>
+                    <br><span data-i18n="comboMultiplierOne">1st Combo multiplier will be</span> <b id="statsComboMult" class="stats-growth-value color1">x1.125</b>, <span data-i18n="comboMultiplierOneDetail">applies per 5 combo after 25.</span>
+                    <br><span data-i18n="comboMultiplierTwo">2nd Combo multiplier will be</span> <b id="statsScomboMult" class="stats-growth-value color1">x2.000</b>, <span data-i18n="comboMultiplierTwoDetail">applies per 25 combo after 100.</span>
+                    <br><span data-i18n="overallScorePower">Overall score will be powered by</span> <b id="statsScorePower" class="stats-growth-value color1">1.000</b>.
                 </p>
             </div>
 
@@ -106,48 +112,48 @@
                 <div class="stats-left-col">
                     <div class="stats-grid">
                         <div class="stats-item">
-                            <div class="stats-label">Play time</div>
+                            <div class="stats-label" data-i18n="playTime">Play time</div>
                             <div id="statsTotalTime" class="stats-value color1">0</div>
                         </div>
                         <div class="stats-item">
-                            <div class="stats-label">Total questions</div>
+                            <div class="stats-label" data-i18n="totalQuestions">Total questions</div>
                             <div id="statsTotalSolved" class="stats-value color1">0</div>
                         </div>
                         <div class="stats-item">
-                            <div class="stats-label">Max CPS</div>
+                            <div class="stats-label" data-i18n="maxCps">Max CPS</div>
                             <div id="statsMaxCps" class="stats-value color1">0.00</div>
                         </div>
                         <div class="stats-item">
-                            <div class="stats-label">Average CPS</div>
+                            <div class="stats-label" data-i18n="averageCps">Average CPS</div>
                             <div id="statsAvgCps" class="stats-value color1">0.00</div>
                         </div>
                         <div class="stats-item">
-                            <div class="stats-label">Total Characters</div>
+                            <div class="stats-label" data-i18n="totalCharacters">Total Characters</div>
                             <div id="statsTotalChars" class="stats-value color1">0</div>
                         </div>
                         <div class="stats-item">
-                            <div class="stats-label">Total Mistakes</div>
+                            <div class="stats-label" data-i18n="totalMistakes">Total Mistakes</div>
                             <div id="statsTotalTypos" class="stats-value color1">0</div>
                         </div>
                         <div class="stats-item">
-                            <div class="stats-label">Max Combo</div>
+                            <div class="stats-label" data-i18n="maxCombo">Max Combo</div>
                             <div id="statsMaxCombo" class="stats-value color1">0</div>
                         </div>
                     </div>
                     <button id="deleteRecordsBtn" class="danger-btn stats-reset-btn" type="button">
                         <i class="ri-alert-line" aria-hidden="true"></i>
-                        RESET
+                        <span data-i18n="reset">RESET</span>
                     </button>
                 </div>
 
                 <!-- Right: Best Records -->
                 <div class="stats-right-col">
-                    <h3>Best Records</h3>
+                    <h3 data-i18n="bestRecords">Best Records</h3>
                     <div id="statsModeSelect" class="diff-container">
                         <button id="statsEnBtn" class="diff-btn">English</button>
                         <button id="statsJaBtn" class="diff-btn">日本語</button>
-                        <button id="statsAccBtn" class="diff-btn accuracy-btn">Accuracy</button>
-                        <button id="statsSpcBtn" class="diff-btn speed-btn">Speed</button>
+                        <button id="statsAccBtn" class="diff-btn accuracy-btn" data-i18n="accuracy">Accuracy</button>
+                        <button id="statsSpcBtn" class="diff-btn speed-btn" data-i18n="speed">Speed</button>
                     </div>
                     <div id="bestRecordsContainer" class="best-records-list">
                         <!-- Best records -->
@@ -161,10 +167,10 @@
 
     <div id="versionModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="versionModalTitle">
         <div class="modal-content version-modal-content">
-            <button class="close-btn" type="button" aria-label="Close version history">&times;</button>
-            <h2 id="versionModalTitle">Version history</h2>
+            <button class="close-btn" type="button" aria-label="Close version history" data-i18n-aria-label="closeVersion">&times;</button>
+            <h2 id="versionModalTitle" data-i18n="versionHistory">Version history</h2>
             <div class="version-modal-layout">
-                <nav id="versionList" class="version-list" aria-label="Versions"></nav>
+                <nav id="versionList" class="version-list" aria-label="Versions" data-i18n-aria-label="versions"></nav>
                 <div id="versionDetail" class="version-detail" aria-live="polite"></div>
             </div>
         </div>
@@ -174,30 +180,30 @@
 
     <div id="playerSetupArea" class="player-setup-area">
         <div class="player-name-row">
-            <input type="text" id="globalPlayerName" placeholder="Enter your Name" maxlength="40" class="player-name-input">
+            <input type="text" id="globalPlayerName" placeholder="Enter your Name" data-i18n-placeholder="namePlaceholder" maxlength="40" class="player-name-input">
             <button id="randomPlayerNameBtn" class="random-name-btn" type="button" aria-label="Generate a random name"
-                title="Generate a random name">
+                title="Generate a random name" data-i18n-aria-label="randomName" data-i18n-title="randomName">
                 <i class="ri-dice-line" aria-hidden="true"></i>
             </button>
         </div>
     </div>
 
     <div id="difficultySelect" class="diff-container difficulty-slider">
-        <div id="difficultyTitle" class="difficulty-title">Difficulty : Normal</div>
+        <div id="difficultyTitle" class="difficulty-title" data-i18n="difficultyNormal">Difficulty : Normal</div>
         <div class="difficulty-slider-wrap">
             <div class="difficulty-marks" aria-hidden="true">
                 <span></span><span></span><span></span><span></span>
                 <span></span><span></span><span></span><span></span>
             </div>
-            <input id="difficultySlider" type="range" min="0" max="7" step="1" value="2" aria-label="Difficulty" aria-valuetext="Normal"></div>
+            <input id="difficultySlider" type="range" min="0" max="7" step="1" value="2" aria-label="Difficulty" data-i18n-aria-label="difficultyAria" aria-valuetext="Normal"></div>
     </div>
 
     <div class="accuracy-mode-wrapper">
         <button id="accModeBtn" class="diff-btn accuracy-btn">
-            Accuracy Focus : Off
+            <span data-i18n="accuracyFocusOff">Accuracy Focus : Off</span>
         </button>
         <button id="spcModeBtn" class="diff-btn speed-btn">
-            Speed Focus : Off
+            <span data-i18n="speedFocusOff">Speed Focus : Off</span>
         </button>
     </div>
 
@@ -219,7 +225,7 @@
             <div id="timerText">40.00s</div>
         </div>
 
-        <div class="stats">Level: <span id="level">1</span> | Target: <span id="cps">3</span> CPS | Score: <span id="score">0</span></div>
+        <div class="stats"><span data-i18n="level">Level:</span> <span id="level">1</span> | <span data-i18n="target">Target:</span> <span id="cps">3</span> CPS | <span data-i18n="score">Score:</span> <span id="score">0</span></div>
 
         <div id="comboContainer" class="combo-container">
             <span id="comboText" class="combo-text">COMBO: 0</span>
@@ -232,19 +238,19 @@
         </div>
     </div>
 
-    <div id="languageModeSelect" class="diff-container language-mode-select" role="group" aria-label="Typing language">
+    <div id="languageModeSelect" class="diff-container language-mode-select" role="group" aria-label="Typing language" data-i18n-aria-label="typingLanguage">
         <button class="diff-btn selected" data-language="en" type="button" aria-pressed="true">English</button>
         <button class="diff-btn" data-language="ja" type="button" aria-pressed="false">日本語</button>
     </div>
 
     <button id="startBtn" onclick="startGame()">
-        Start Game
+        <span data-i18n="startGame">Start Game</span>
     </button>
 
     <!-- Game Over -->
     <div id="gameOverMain" class="game-over-main">
 
-        <h2 class="game-over-title">You died!</h2>
+        <h2 class="game-over-title" data-i18n="youDied">You died!</h2>
 
         <p id="mainReasonText" class="main-reason-text"></p>
 
@@ -253,11 +259,11 @@
             <div class="go-panel">
 
                 <p class="go-score-txt">
-                    Score:
+                    <span data-i18n="score">Score:</span>
                     <span id="mainFinalScore" class="go-score-val color1"></span>
 
                     <span class="level-result">
-                        (Level:
+                        (<span data-i18n="level">Level:</span>
                         <span id="mainFinalLevel">0</span>)
                     </span>
                 </p>
@@ -267,39 +273,39 @@
                 <div class="stats-grid result-grid">
 
                     <div class="stats-item result-item">
-                        <div class="stats-label">Max Combo</div>
+                        <div class="stats-label" data-i18n="maxCombo">Max Combo</div>
                         <div id="mainSessionMaxCombo" class="stats-value result-value color1">0</div>
                     </div>
 
                     <div class="stats-item result-item">
-                        <div class="stats-label">Total Chars</div>
+                        <div class="stats-label" data-i18n="totalChars">Total Chars</div>
                         <div id="mainCharsTyped" class="stats-value result-value color1">0</div>
                     </div>
 
                     <div class="stats-item result-item">
-                        <div class="stats-label">Avg CPS</div>
+                        <div class="stats-label" data-i18n="avgCps">Avg CPS</div>
                         <div id="mainAvgCps" class="stats-value result-value color1">0.00</div>
                     </div>
 
                     <div class="stats-item result-item">
-                        <div class="stats-label">Mistakes</div>
+                        <div class="stats-label" data-i18n="mistakes">Mistakes</div>
                         <div id="mainMistakes" class="stats-value result-value color1">0</div>
                     </div>
 
                     <div class="stats-item result-item">
-                        <div class="stats-label">Accuracy</div>
+                        <div class="stats-label" data-i18n="accuracy">Accuracy</div>
                         <div id="mainAccuracy" class="stats-value result-value color1">0.00%</div>
                     </div>
 
                     <div class="stats-item result-item">
-                        <div class="stats-label">Time</div>
+                        <div class="stats-label" data-i18n="time">Time</div>
                         <div id="mainTime" class="stats-value result-value color1">0.00s</div>
                     </div>
                 </div>
 
                 <br>
 
-                <p><strong>Killed by:</strong></p>
+                <p><strong data-i18n="killedBy">Killed by:</strong></p>
 
                 <div id="mainFailedWord" class="go-ans-text"></div>
             </div>
@@ -307,16 +313,16 @@
 
         <div class="go-actions">
             <button id="submitLeaderboardBtn" type="button">
-                <i class="ri-upload-line" aria-hidden="true"></i> Send Score
+                <i class="ri-upload-line" aria-hidden="true"></i> <span data-i18n="sendScore">Send Score</span>
             </button>
             <p id="leaderboardSubmitStatus" class="leaderboard-submit-status" role="status" aria-live="polite"></p>
 
             <button id="mainRetryBtn" onclick="quickRetryGame()">
-                <i class="ri-play-line"></i> Retry
+                <i class="ri-play-line"></i> <span data-i18n="retry">Retry</span>
             </button>
 
             <button id="mainMenuBtn" onclick="retryGame()">
-                <i class="ri-home-3-line"></i> Menu
+                <i class="ri-home-3-line"></i> <span data-i18n="menu">Menu</span>
             </button>
         </div>
     </div>
