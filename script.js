@@ -5,8 +5,6 @@ function setRandomPlayerName() {
     const name = generateRandomName();
     playerNameInput.value = name;
     localStorage.setItem('typingPlayerName', name);
-    localStorage.setItem('isRandName', 'true');
-    updateLeaderboardSubmitUI();
 }
 
 function generateRandomWordFromData() {
@@ -320,7 +318,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const savedName = localStorage.getItem('typingPlayerName');
     if (savedName) {
         document.getElementById('globalPlayerName').value = savedName;
-        localStorage.setItem('isRandName', String(isRandomName(savedName)));
     } else {
         setRandomPlayerName();
     }
@@ -353,17 +350,12 @@ document.getElementById('uiLanguageToggleBtn').addEventListener('click', () => {
 });
 
 document.getElementById('randomPlayerNameBtn').addEventListener('click', setRandomPlayerName);
-document.getElementById('globalPlayerName').addEventListener('input', event => {
-    localStorage.setItem('isRandName', String(isRandomName(event.currentTarget.value)));
-    updateLeaderboardSubmitUI();
-});
 document.getElementById('globalPlayerName').addEventListener('blur', event => {
     const playerNameInput = event.currentTarget;
     const name = playerNameInput.value.trim();
     if (name) {
         playerNameInput.value = name;
         localStorage.setItem('typingPlayerName', name);
-        localStorage.setItem('isRandName', String(isRandomName(name)));
     } else {
         setRandomPlayerName();
     }
@@ -728,7 +720,6 @@ function startGame() {
     const n = rawName || generateRandomName();
     document.getElementById('globalPlayerName').value = n;
     localStorage.setItem('typingPlayerName', n);
-    localStorage.setItem('isRandName', String(isRandomName(n)));
 
     document.getElementById('startBtn').style.display = 'none';
     document.getElementById('languageModeSelect').style.display = 'none';
@@ -1324,8 +1315,7 @@ async function submitLeaderboardScore({ playerName, chars, cps, mistakes, timeSe
 }
 
 function isLeaderboardSubmitAllowed() {
-    return localStorage.getItem('isRandName') !== 'true'
-        && !isAccMode && !isSpcMode && LEADERBOARD_ALLOWED_DIFFS.includes(currentDifficulty);
+    return !isAccMode && !isSpcMode && LEADERBOARD_ALLOWED_DIFFS.includes(currentDifficulty);
 }
 
 function getLeaderboardCooldownRemaining() {
@@ -1340,11 +1330,6 @@ function updateLeaderboardSubmitUI() {
     const status = document.getElementById('leaderboardSubmitStatus');
     if (!button || !status) return 0;
 
-    if (localStorage.getItem('isRandName') === 'true') {
-        button.disabled = true;
-        status.textContent = uiText('randomNameLeaderboardUnavailable');
-        return 0;
-    }
     if (!isLeaderboardSubmitAllowed()) {
         button.disabled = true;
         status.textContent = uiText('leaderboardUnavailable');
