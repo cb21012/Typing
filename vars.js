@@ -171,6 +171,10 @@ const texts = {
         "There is no leaderboard for this difficulty. Play on Normal, Hard, or Insane!",
         "この難易度にはランキングがありません (普通/難しい/狂気の通常モードのみ)"
     ],
+    randomNameLeaderboardUnavailable: [
+        "Random names may contain inappropriate terms and this feature is now at risk of being doomed. Can't submit your score if you use their name. Please create your cool name!",
+        "ランダム生成される名前に不適切な言葉が含まれる可能性があることで、これらが絶滅の危機に瀕しています。あなたの名前は絶滅危惧のため、スコアは送信できません。ぜひ、あなただけの素敵な名前を作成してください。"
+    ],
     noRecordPeriod: ["No record.", "記録がありません。"],
     submitting: ["Submitting...", "送信中..."],
     submitAvailable: ["Submit available", "送信できます"],
