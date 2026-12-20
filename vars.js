@@ -121,10 +121,9 @@ const texts = {
         "XP is earned based on your score, and levels up when a certain amount is reached. Higher player level increases the combo multipliers & overall score power.",
         "XPはスコアに応じて獲得、一定量到達でレベルアップ。プレイヤーレベルが上がるとコンボ倍率とスコア全体が強化される。"
     ],
-    comboMultiplierOne: ["1st Combo multiplier will be", "1段目のコンボ倍率は"],
-    comboMultiplierOneDetail: ["applies per 5 combo after 25.", "25コンボ以降、5コンボごとに適用。"],
-    comboMultiplierTwo: ["2nd Combo multiplier will be", "2段目のコンボ倍率は"],
-    comboMultiplierTwoDetail: ["applies per 25 combo after 100.", "100コンボ以降、25コンボごとに適用。"],
+    unlockedCombos: ["",""],
+    comboMultiplier: ["{comboLvl} Combo multiplier will be", "第{comboLvl}コンボ倍率は"],
+    comboMultiplierDetail: ["Applies every {comboStep} combo after {comboThr}.", "{comboThr}コンボ以降、{comboStep}コンボごとに適用。"],
     overallScorePower: ["Overall score will be powered by", "スコア全体の倍率は"],
     totalChars: ["Total Chars", "総入力文字数"],
     avgCps: ["Avg CPS", "平均CPS"],
@@ -190,13 +189,15 @@ const texts = {
     anonymous: ["Anonymous", "不審者"],
 };
 
-function uiText(key) {
+function uiText(key, replacements = {}) {
     const value = texts[key];
     if (!value) {
         console.error(`Missing UI translation: ${key}`);
         return key;
     }
-    return value[clang];
+    return value[clang].replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (match, name) =>
+        Object.prototype.hasOwnProperty.call(replacements, name) ? replacements[name] : match
+    );
 }
 
 let typingData = window.typingData || [];
@@ -219,15 +220,41 @@ let playerIngameLevel = 1;
 const accModeCpsMul = 0.70, spcModeCpsMul = 1.35, damageMistake = 12, damageMistakeAcc = 2**52, damageTimeupSpc = 2**52, damageMistakeSpc = 2, damageTimeup = 110, healSuccess = 4;
 const japaneseTimeMul = 1.7;
 
-//conbo base stats
-const comboStartThreshold =  20, comboAddThreshold = 5, comboBonus = 1.125, comboHeal = 1;
-const scombStartThreshold = 100, scombAddThreshold =25, scombBonus = 2;
+// Combo base stats
+const comboHeal = 1;
+
+const COMBOINFOS = {
+    1:  {threshold:  20, step:  1, mult: "(lvl>=2**43-1) ? 1e+15 : (Math.max(0, lvl- 0.0)** 1.621)/1e6 +1.010"},
+    2:  {threshold:  32, step:  4, mult: "(lvl>=2**43-1) ? 1e+30 : (Math.max(0, lvl- 0.0)** 2.703)/1e5 +1.125"},
+    3:  {threshold:  48, step:  8, mult: "(lvl>=2**43-1) ? 1e+45 : (Math.max(0, lvl- 1e3)** 3.861)/1e5 +2.000"},
+    4:  {threshold:  80, step: 10, mult: "(lvl>=2**43-1) ? 1e+60 : (Math.max(0, lvl- 4e3)** 4.943)/1e4 +1.000"},
+    5:  {threshold: 120, step: 15, mult: "(lvl>=2**43-1) ? 1e+75 : (Math.max(0, lvl- 1e5)** 6.102)/1e4 +1.000"},
+    6:  {threshold: 160, step: 20, mult: "(lvl>=2**43-1) ? 1e+90 : (Math.max(0, lvl- 3e5)** 7.261)/1e4 +1.000"},
+    7:  {threshold: 200, step: 25, mult: "(lvl>=2**43-1) ? 1e105 : (Math.max(0, lvl- 1e6)** 8.419)/1e4 +1.000"},
+    8:  {threshold: 240, step: 30, mult: "(lvl>=2**43-1) ? 1e120 : (Math.max(0, lvl- 1e7)** 9.501)/1e3 +1.000"},
+    9:  {threshold: 320, step: 40, mult: "(lvl>=2**43-1) ? 1e135 : (Math.max(0, lvl- 1e8)**10.660)/1e3 +1.000"},
+    10: {threshold: 400, step: 50, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl- 1e9)**11.819)/1e3 +1.000"},
+    11: {threshold: 480, step: 60, mult: "(lvl>=2**43-1) ? 1e165 : (Math.max(0, lvl- 2e9)**12.978)/1e3 +1.000"},
+    12: {threshold: 600, step:100, mult: "(lvl>=2**43-1) ? 1e180 : (Math.max(0, lvl- 4e9)**14.060)/1e2 +1.000"},
+    13: {threshold:  50, step: 50, mult: "(lvl>=2**43-1) ? 1e210 : (Math.max(0, lvl- 8e9)**16.378)/1e2 +1.000"},
+    14: {threshold: 100, step: 50, mult: "(lvl>=2**43-1) ? 1e240 : (Math.max(0, lvl-16e9)**18.695)/1e2 +1.000"},
+    15: {threshold: 150, step: 75, mult: "(lvl>=2**43-1) ? 1e270 : (Math.max(0, lvl-32e9)**21.015)/1e2 +1.000"},
+    16: {threshold: 300, step:100, mult: "(lvl>=2**43-1) ? 1e300 : (Math.max(0, lvl-1e11)**23.339)/1e2 +1.000"},
+    17: {threshold: 250, step:  1, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl-6e11)**11.770)/1e2 +1.000"},
+    18: {threshold: 350, step:  1, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl-7e11)**11.774)/1e2 +1.000"},
+    19: {threshold: 450, step:  1, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl-8e11)**11.702)/1e1 +1.000"},
+    20: {threshold: 550, step:  1, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl-1e12)**11.711)/1e1 +1.000"},
+    21: {threshold: 650, step:  1, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl-2e12)**11.766)/1e1 +1.000"},
+    22: {threshold: 750, step:  1, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl-3e12)**11.830)/1e1 +1.000"},
+    23: {threshold: 850, step:  1, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl-4e12)**11.906)/1e1 +1.000"},
+    24: {threshold: 950, step:  1, mult: "(lvl>=2**43-1) ? 1e150 : (Math.max(0, lvl-5e12)**12.003)/1e1 +1.000"},
+}
 
 let highScore = new BigNum(0);
 let maxLevel = 1;
 
 // Global Player Stats
-const maxHp = 160, MAX_PLAYER_LEVEL = 2**39-1;
+const maxHp = 160, MAX_PLAYER_LEVEL = 2**43-1;
 let hp = maxHp;
 let playerLevel = 0;
 let playerXp = new BigNum(0), nextXp = new BigNum(0), statsMaxCps = 0, statsTotalChars = 0, statsTotalTypos = 0, statsTotalTime = 0, statsMaxCombo = 0, statsTotalSolved = 0;

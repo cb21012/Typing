@@ -87,6 +87,49 @@ function applyUiLanguage() {
     document.querySelectorAll('[data-i18n-title]').forEach(element => {
         element.setAttribute('title', uiText(element.dataset.i18nTitle));
     });
+    updateComboInfoDescriptions();
+}
+
+function evalComboMultiplier(info, lvl) {
+    return Function('lvl', `return (${info.mult});`)(lvl);
+}
+
+function comboLevelLabel(level) {
+    if (clang === 1) return String(level);
+    if (level === 1) return '1st';
+    if (level === 2) return '2nd';
+    if (level === 3) return '3rd';
+    return `${level}th`;
+}
+
+function updateComboInfoDescriptions() {
+    const container = document.getElementById('comboInfoList');
+    if (!container) return;
+
+    container.replaceChildren();
+    const lvl = isPlaying ? playerIngameLevel : playerLevel;
+
+    Object.entries(COMBOINFOS)
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .forEach(([comboLvl, info]) => {
+            if (evalComboMultiplier(info, lvl) < 1.001) return;
+
+            const br = document.createElement('br');
+            const label = document.createElement('span');
+            label.textContent = uiText('comboMultiplier', { comboLvl: comboLevelLabel(Number(comboLvl)) }) + ' ';
+
+            const multiplier = document.createElement('b');
+            multiplier.className = 'stats-growth-value color1';
+            multiplier.textContent = `x${notatVal(evalComboMultiplier(info, lvl), 3)}`;
+
+            const detail = document.createElement('span');
+            detail.textContent = ', ' + uiText('comboMultiplierDetail', {
+                comboThr: info.threshold,
+                comboStep: info.step
+            });
+
+            container.append(br, label, multiplier, detail);
+        });
 }
 
 function setModeButtonText(buttonId, key) {
@@ -175,22 +218,27 @@ function minmax(min, val, max) {
     return val;
 }
 
-function calcComboPow1(lvl) {return (lvl>=2**39-1) ? 1e21 : (lvl**2.208)/1e5;}
-function calcComboPow2(lvl) {return (lvl>=2**39-1) ? 1e39 : (Math.max(0, lvl-1e4)**3.478)/1e5;}
 function calcComboScoreMultiplier(combo, lvl, accMode) {
     const effectiveCombo = combo * (accMode ? 2 : 1);
-    const comboSteps = Math.max(0, Math.floor((effectiveCombo - comboStartThreshold) / comboAddThreshold));
-    const scomboSteps = Math.max(0, Math.floor((effectiveCombo - scombStartThreshold) / scombAddThreshold) + 1);
-    const comboMultiplier = new BigNum(comboBonus + calcComboPow1(lvl)).pow(comboSteps);
-    const scomboMultiplier = new BigNum(scombBonus + calcComboPow2(lvl)).pow(scomboSteps);
-    return comboMultiplier.mul(scomboMultiplier);
+    let result = new BigNum(1);
+
+    Object.values(COMBOINFOS).forEach(info => {
+        const steps = Math.max(0, Math.floor((effectiveCombo - info.threshold) / info.step) + 1);
+        if (steps > 0) {
+            const multiplier = evalComboMultiplier(info, lvl);
+            result = result.mul(new BigNum(multiplier).pow(steps));
+        }
+    });
+
+    return result;
 }
-function calcLvScorePow(lvl) {return (lvl>=2**39-1) ? 7500 : (1 + (lvl**.5)/100);}
+function calcLvScorePow(lvl) {return (lvl>=2**43-1) ? 1e6 : (1 + (lvl**.618)/100);}
 
 function updatePlayerLevelUI() {
     const nextXp = playerLvlXp(playerLevel);
     document.getElementById('displayPlayerLevel').innerText = playerLevel;
     document.getElementById('xpText').innerText = `${notatBn(playerXp)} / ${notatBn(nextXp)} XP`;
+    updateComboInfoDescriptions();
     // 【修正】playerXpを BigNum.div() で割る
     const pct = (playerXp.div(nextXp)).toNumber() * 100;
     document.getElementById('xpGaugeBar').style.width = Math.min(100, pct) + '%';
@@ -490,14 +538,9 @@ function updateStatsModal() {
     document.getElementById('statsTotalTypos').innerText = notatBn(statsTotalTypos);
     document.getElementById('statsMaxCombo').innerText = statsMaxCombo;
 
-    const comboEffectMult = calcComboPow1(playerLevel) + 1.125;
-    document.getElementById('statsComboMult').innerText = `${notatVal(comboEffectMult,3)}`;
-
-    const scomboEffectMult = calcComboPow2(playerLevel) + 2.000;
-    document.getElementById('statsScomboMult').innerText = `${notatVal(scomboEffectMult,3)}`;
-
     const scorePow = calcLvScorePow(playerLevel).toFixed(3);
     document.getElementById('statsScorePower').innerText = `${scorePow}`;
+    updateComboInfoDescriptions();
 
     // Determine mode key for display
     let modeKey = 'std';
@@ -1238,11 +1281,13 @@ function updateComboUI(awardComboHeal = true) {
 
     const maxEffectiveCombo = sessionMaxCombo * (isAccMode ? 2 : 1);
     const currentEffectiveCombo = currentCombo * (isAccMode ? 2 : 1);
+    const lowestInfo = Object.values(COMBOINFOS).sort((a, b) => a.threshold - b.threshold)[0];
+    const firstThreshold = lowestInfo ? lowestInfo.threshold : 1;
 
-    if (currentEffectiveCombo > comboStartThreshold - 1) {
+    if (currentEffectiveCombo >= firstThreshold) {
         comboTxt.style.display = 'inline';
         comboTxt.innerText = `${uiText('combo')} ${currentCombo}`;
-        if (awardComboHeal && currentCombo % comboStartThreshold === 0) {
+        if (awardComboHeal && currentCombo % firstThreshold === 0) {
             hp += comboHeal;
             updateHpUI();
         }
@@ -1250,7 +1295,7 @@ function updateComboUI(awardComboHeal = true) {
         comboTxt.style.display = 'none';
     }
 
-    if (maxEffectiveCombo > comboStartThreshold - 1) {
+    if (maxEffectiveCombo >= firstThreshold) {
         const multiplier = calcComboScoreMultiplier(sessionMaxCombo, playerIngameLevel, isAccMode);
         const bonusPct = (multiplier.sub(1)).mul(100);
         bonusMsg.innerText = `${uiText('scoreBonus')} +${notatBn(bonusPct)}%`;

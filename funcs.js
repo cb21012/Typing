@@ -12,9 +12,10 @@ function formatTime(seconds, short=true) {
 
 function notatVal(val, dig=0) {
     if (val<1e4) return val.toFixed(dig);
-    const sufi = ['','K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc','Ud','Dd','Td','Qad','Qid','Sxd','Spd','Ocd','Nod','Vg','Uvg','Dvg','Tvg','Qag','Qig','Sxg','Spg'];
+    const sufi = ['','K','M','B','T','Qa', 'Qi','Sx','Sp','Oc','No', 'Dc','Ud','Dd','Td','Qad', 'Qid','Sxd','Spd','Ocd','Nod', 'Vg','Uvg','Dvg','Tvg','Qag', 'Qig','Sxg','Spg'];
     const exp = Math.floor(Math.log10(val)/3);
     const num = val / (1000**exp);
+    if (exp>=sufi.length) return num.toFixed(2) + "e" + exp*3;
     return num.toFixed(2) + sufi[exp];
 }
 
