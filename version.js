@@ -1,4 +1,4 @@
-const version = "3.0.0";
+const version = "4.0.0";
 
 const verText = {
     "v2.0.0": `
@@ -10,6 +10,11 @@ const verText = {
     "v3.0.0": `
         - JAPANESE MODE!
         - Added English & Japanese probs
+        - UI improvements
+    `,
+    "v4.0.0": `
+        - LEADERBOARD!
+        - Added Japanese UI
         - UI improvements
     `,
 }
