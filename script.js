@@ -1275,7 +1275,7 @@ function getOrCreatePlayerId() {
     return id;
 }
 
-async function submitLeaderboardScore({ playerName, chars, cps, mistakes, timeSec, level, solved }) {
+async function submitLeaderboardScore({ playerName, chars, cps, mistakes, timeSec, level, solved, gameScore, playerLevel }) {
     // 通常モード（acc/spcなし）かつ Normal / Hard / Insane のみ送信
     if (!isLeaderboardSubmitAllowed() || chars <= 0 || leaderboardSubmitInProgress
         || getLeaderboardCooldownRemaining() > 0) {
@@ -1294,6 +1294,9 @@ async function submitLeaderboardScore({ playerName, chars, cps, mistakes, timeSe
         timeSec: Number(timeSec.toFixed(2)),
         level: Math.floor(level),
         solved: Math.floor(solved),
+        gameScoreMantissa: gameScore.mt,
+        gameScoreExponent: gameScore.ex,
+        playerLevel: Math.floor(playerLevel),
     };
 
     localStorage.setItem(LEADERBOARD_SUBMIT_TIMESTAMP_KEY, String(Date.now()));
@@ -1417,7 +1420,11 @@ async function renderLeaderboard(lang, difficulty) {
         data.rankings.forEach((row, idx) => {
             const entry = document.createElement('div');
             entry.className = 'lb-entry';
-            entry.textContent = `#${idx + 1} ${row.playerName} - ${row.score} ${uiText('chars')} (CPS: ${row.cps})`;
+            const gameScore = row.gameScoreMantissa !== null && row.gameScoreExponent !== null
+                ? notatBn(new BigNum(row.gameScoreMantissa, row.gameScoreExponent))
+                : '-';
+            const playPlayerLevel = row.playerLevel !== null ? row.playerLevel : '-';
+            entry.textContent = `#${idx + 1} ${row.playerName} - ${row.score} ${uiText('chars')} - ${uiText('level')} ${playPlayerLevel} - ${uiText('score')} ${gameScore}`;
             listEl.appendChild(entry);
         });
         statusEl.textContent = data.rankings.length ? '' : uiText('empty');
@@ -1453,5 +1460,7 @@ document.getElementById('submitLeaderboardBtn').addEventListener('click', () => 
         timeSec: Number(document.getElementById('mainTime').textContent.replace(/s$/, '')),
         level,
         solved: questionsSolved,
+        gameScore: score,
+        playerLevel: playerIngameLevel,
     });
 });
